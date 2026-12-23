@@ -38,10 +38,10 @@ How fast and how shaky she sounds: `VOICE` at the top of `public/app.js`.
 
 Cloudflare's free plan gives 10,000 "neurons" a day and never charges; it just stops. The app keeps going when that happens:
 
-1. **Voice:** Margaret starts with Cloudflare's British voice. After `VOICE_DAILY_CHARS` characters in a day (3,500 uses about half the allowance), she carries on in the browser's own free voice, from the same sentence if need be.
+1. **Voice:** Margaret starts with Cloudflare's British voice. After `VOICE_DAILY_CHARS` characters in a day (4,800 uses about two thirds of the allowance), she carries on in the browser's own free voice, from the same sentence if need be.
 2. **Replies:** if the AI allowance runs out, the scripted Margaret takes over, remembering the student's name and what was promised. The page says "Simple mode". She understands less, and only clear phrases trigger the distress stop.
 
-By our estimate that is two or three 12-turn conversations a day with the cloud voice, and about four with AI replies. It resets at midnight UTC.
+By our estimate that is about four 12-turn conversations a day with the cloud voice, then about ten more with AI replies and the browser's voice. It resets at midnight UTC.
 
 ## Try it on this computer
 

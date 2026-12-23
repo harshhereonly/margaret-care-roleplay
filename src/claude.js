@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { PERSONA, OPENING, TurnSchema, FeedbackSchema, FEEDBACK_PROMPT } from "./persona.js";
+import { PERSONA, WELLBEING, OPENING, TurnSchema, FeedbackSchema, FEEDBACK_PROMPT } from "./persona.js";
 
 const MODEL = "claude-opus-5-6";
 
@@ -32,7 +32,7 @@ export function createClaudeEngine(apiKey) {
         });
       }
       const res = await ask({
-        system: `${PERSONA}\n\nYou have already opened the conversation by saying: "${OPENING}"`,
+        system: `${PERSONA}\n\n${WELLBEING}\n\nYou have already opened the conversation by saying: "${OPENING}"`,
         cache_control: { type: "ephemeral" },
         messages,
         output_config: { effort: "low", format: betaZodOutputFormat(TurnSchema) },

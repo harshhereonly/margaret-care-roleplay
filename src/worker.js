@@ -20,7 +20,7 @@ async function chooseEngine(env) {
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
-const voiceLimit = (env) => (env.AI && env.VOICE !== "browser" ? Number(env.VOICE_DAILY_CHARS) || 3500 : 0);
+const voiceLimit = (env) => (env.AI && env.VOICE !== "browser" ? Number(env.VOICE_DAILY_CHARS) || 4800 : 0);
 
 /** Is there enough of today's voice allowance left for most of a conversation? */
 async function voiceAvailable(env) {

@@ -13,7 +13,7 @@
     "TRAINER_CONTACT": "your trainer",
     "KEEP_DAYS": "30",
     "VOICE": "cloud",
-    "VOICE_DAILY_CHARS": "3500",
-    "MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    "VOICE_DAILY_CHARS": "4800",
+    "MODEL": "@cf/google/gemma-4-26b-a4b-it"
   }
 }

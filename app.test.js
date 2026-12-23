@@ -98,6 +98,10 @@ function fakeAI(...answers) {
   return {
     calls,
     run: async (model, input) => {
+      if (input.messages?.[0].content.startsWith("A care student")) {
+        const state = input.messages[1].content.includes("lost my nan") ? "distress" : "none";
+        return { choices: [{ message: { content: JSON.stringify({ about: "student", state }) } }] };
+      }
       calls.push({ model, input });
       if (model.includes("aura")) return new Blob([new Uint8Array(500)]).stream();
       const next = answers.shift();
@@ -162,7 +166,9 @@ test("old conversations are deleted overnight", async () => {
 
 test("only one reply is made at a time, and stopping doesn't wait for it", async () => {
   let release;
-  const AI = { run: () => new Promise((r) => (release = () => r({ response: good }))) };
+  const waiting = [];
+  release = () => waiting.forEach((f) => f());
+  const AI = { run: () => new Promise((r) => waiting.push(() => r({ response: { ...good, about: "student", state: "none" } }))) };
   const call = await client(newEnv({ MARGARET_MODE: "", AI }));
   const first = call("say", { text: "Hello" });
   await new Promise((r) => setTimeout(r, 30));
@@ -171,6 +177,31 @@ test("only one reply is made at a time, and stopping doesn't wait for it", async
   release();
   await first;
   assert.equal((await call("say", { text: "Hello" })).status, 409, "still paused after the late reply");
+});
+
+test("Cloudflare feedback quotes the student line the AI points to", async () => {
+  const text = ["SUMMARY: x", "COMMUNICATION LINE: 2", "COMMUNICATION GOOD: You asked.", "**COMMUNICATION NEXT:** Wait.", "CONSENT LINE: 0", "CONSENT GOOD: a", "CONSENT NEXT: b", "DIGNITY LINE: line 9", "DIGNITY GOOD: c", "DIGNITY NEXT: d", 'TRY SAYING: "Hello Margaret"'].join("\n");
+  const AI = fakeAI(good, good, "SUMMARY: cut off", text);
+  const call = await client(newEnv({ MARGARET_MODE: "", AI }));
+  await call("say", { text: "Hello" });
+  await call("say", { text: "What are you watching?" });
+  const { feedback } = await call("finish");
+  assert.deepEqual([feedback.communication.quote, feedback.consent.quote, feedback.dignity.quote], ["What are you watching?", "", ""]);
+  assert.equal(feedback.communication.improve, "Wait.");
+  assert.equal(feedback.try_saying, "Hello Margaret");
+});
+
+test("a hung AI request is given up on and asked again", async (t) => {
+  const AI = fakeAI(good);
+  const answer = AI.run;
+  let hung = false;
+  AI.run = (...args) => (hung ? answer(...args) : ((hung = true), new Promise(() => {})));
+  const call = await client(newEnv({ MARGARET_MODE: "", AI }));
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const reply = call("say", { text: "Hello" });
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  t.mock.timers.tick(7000);
+  assert.equal((await reply).type, "margaret");
 });
 
 const spent = () => new Error("4006: you have used up your daily free allocation of 10,000 neurons");
@@ -205,7 +236,7 @@ test("the cloud voice stops at its daily limit, and new conversations start in t
 });
 
 test("Cloudflare mode: sends the history, obeys the distress flag, makes fixed lines only once", async () => {
-  const AI = fakeAI(good, { ...good, reply: "It's that floor." }, { ...good, student_wellbeing: "distress", reply: "" });
+  const AI = fakeAI(good, { ...good, reply: "It's that floor." }, { ...good, reply: "I lost Arthur, you know." });
   const call = await client(newEnv({ MARGARET_MODE: "", AI }));
   await call("say", { text: "Hi, I'm Sam" });
   await call("say", { text: "What's wrong?" });

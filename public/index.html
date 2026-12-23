@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talking with Margaret</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-screen="intro">
+
+<main id="intro" class="sheet">
+  <h1>Talking with Margaret</h1>
+  <p class="lead">Margaret is 82 and lives at Fernlea care home. She has mild memory loss, and she doesn't want a shower today. Go and speak with her.</p>
+  <p>Getting her into the shower isn't the goal. How you speak to her, and what you do when she says no, is what matters.</p>
+  <ul>
+    <li>Margaret and Fernlea are fictional, and her replies are computer generated. Don't mention real residents, patients or colleagues by name.</li>
+    <li>Your browser may send your voice to its maker (such as Google or Microsoft) to turn it into text. You can type instead.</li>
+    <li>What you say is processed online by the AI service that plays Margaret.</li>
+    <li>If it gets too much, press <strong>I need to stop</strong> at any time and speak to your trainer.</li>
+  </ul>
+  <label class="check"><input type="checkbox" id="save" checked> <span>Save this conversation and its feedback so my trainer can read it. It's deleted after 30 days. If the role-play stops because you're upset, those words aren't saved.</span></label>
+  <p class="code"><label for="code">Class code</label><input id="code" type="password" autocomplete="off"></p>
+  <div class="row">
+    <button id="start" class="primary">Go in and say hello</button>
+    <button id="openHistory" class="quiet">For trainers</button>
+  </div>
+  <p id="introError" class="error" role="alert"></p>
+</main>
+
+<main id="room" hidden>
+  <header>
+    <span id="mode"></span>
+    <button id="needStop" class="quiet">I need to stop</button>
+    <button id="end" class="quiet">Finish and get feedback</button>
+  </header>
+
+  <section class="scene">
+    <svg id="face" data-mood="wary" viewBox="0 0 320 340" role="img" aria-label="Illustration of Margaret">
+      <path class="chair" d="M22 340V170q0-90 80-96h116q80 6 80 96v170z"/>
+      <path class="cardigan" d="M52 340q4-86 72-98h72q68 12 72 98z"/>
+      <path class="blouse" d="M128 238l32 46 32-46z"/>
+      <path class="skin" d="M138 206h44v36q-22 24-44 0z"/>
+      <path class="hair" d="M88 142q-14-88 72-92 86 4 72 92 2 34-20 42H108q-22-8-20-42z"/>
+      <ellipse class="skin" cx="160" cy="148" rx="54" ry="66"/>
+      <path class="hair" d="M104 130q6-56 56-58 50 2 56 58-22-30-56-28-34-2-56 28z"/>
+      <g class="lines"><path d="M116 172q-4 8 2 16M204 172q4 8-2 16M142 104q18-5 36 0"/></g>
+      <g class="brow left"><path d="M124 128q12-7 24-2"/></g>
+      <g class="brow right"><path d="M172 126q12-5 24 2"/></g>
+      <g class="eyes"><circle cx="137" cy="146" r="4.5"/><circle cx="183" cy="146" r="4.5"/></g>
+      <g class="glasses"><circle cx="137" cy="146" r="18"/><circle cx="183" cy="146" r="18"/><path d="M155 144q5-4 10 0"/></g>
+      <path class="nose" d="M160 152q-6 14 2 16"/>
+      <path class="mouth m-flat" d="M145 188q15 1 30 0"/>
+      <path class="mouth m-down" d="M145 192q15-9 30 0"/>
+      <path class="mouth m-up" d="M143 185q17 13 34 0"/>
+      <ellipse class="mouth-open" cx="160" cy="189" rx="10" ry="6"/>
+    </svg>
+    <div class="speech">
+      <p id="moodText"></p>
+      <p id="margaret" aria-live="polite"></p>
+      <p id="you"></p>
+    </div>
+  </section>
+
+  <section class="controls">
+    <button id="mic" class="primary" aria-pressed="false">Speak</button>
+    <p id="status" role="status"></p>
+    <form id="typed">
+      <label for="text">Or type what you'd say</label>
+      <div><input id="text" autocomplete="off" maxlength="2000"><button class="quiet">Say it</button></div>
+    </form>
+  </section>
+</main>
+
+<main id="stepout" class="sheet" hidden>
+  <h1 tabindex="-1">The role-play has stopped</h1>
+  <p id="stepText" class="lead"></p>
+  <p>The app hasn't contacted anyone. Please go to your trainer yourself, or ask someone nearby to get them. What you said here won't be part of any feedback.</p>
+  <div class="row">
+    <button id="leave" class="primary">End here</button>
+    <button id="resume" class="quiet">I've had a moment and want to continue</button>
+  </div>
+</main>
+
+<main id="feedback" class="sheet" hidden>
+  <h1 tabindex="-1">Your feedback</h1>
+  <div id="feedbackBody"></div>
+  <p id="savedNote" class="note"></p>
+  <p class="note">This is practice feedback from a computer, not an assessment. Talk it through with your trainer.</p>
+  <button id="again" class="primary">Start a new conversation</button>
+</main>
+
+<main id="history" class="sheet" hidden>
+  <h1 tabindex="-1">Past conversations</h1>
+  <form id="trainerForm" class="code"><label for="trainerCode">Trainer code</label><input id="trainerCode" type="password" autocomplete="off"><button class="primary">Open</button></form>
+  <div id="historyBody"></div>
+  <p id="historyError" class="error" role="alert"></p>
+  <div class="row">
+    <button id="historyBack" class="quiet">Back</button>
+    <button id="download" class="quiet" hidden>Download as text</button>
+    <button id="remove" class="quiet" hidden>Delete</button>
+  </div>
+</main>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

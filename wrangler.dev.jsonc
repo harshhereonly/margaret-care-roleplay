@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "margaret-dev",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "margaret", "database_id": "local", "migrations_dir": "migrations" }],
+  // Practice codes for this computer only. The real ones are set as secrets.
+  "vars": { "MARGARET_MODE": "demo", "CLASS_CODE": "local-class", "TRAINER_CODE": "local-trainer", "TRAINER_CONTACT": "your trainer", "KEEP_DAYS": "30" }
+}

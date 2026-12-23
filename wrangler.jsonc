@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "margaret",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "ai": { "binding": "AI" },
+  "d1_databases": [{ "binding": "DB", "database_name": "margaret", "migrations_dir": "migrations" }],
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 300, "period": 60 } }],
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": {
+    "TRAINER_CONTACT": "your trainer",
+    "KEEP_DAYS": "30",
+    "VOICE": "cloud",
+    "VOICE_DAILY_CHARS": "3500",
+    "MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+  }
+}

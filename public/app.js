@@ -277,11 +277,27 @@ function stepOut({ text, canResume }) {
   speak(text, "trainer");
 }
 
+// Remembered on this device so each new conversation finds Margaret having a different sort of day.
+function daysSeen() {
+  try {
+    return JSON.parse(localStorage.getItem("days")) ?? [];
+  } catch {
+    return [];
+  }
+}
+function rememberDay(seen, day) {
+  try {
+    localStorage.setItem("days", JSON.stringify([...seen.filter((d) => d !== day), day]));
+  } catch {} // storage switched off: she may just repeat a day
+}
+
 $("start").onclick = async () => {
   $("start").disabled = true;
   $("introError").textContent = "";
   try {
-    const s = await api("start", { save: $("save").checked });
+    const seen = daysSeen();
+    const s = await api("start", { save: $("save").checked, seen });
+    rememberDay(seen, s.day);
     session = s.session;
     cloudVoice = s.cloudVoice;
     $("mode").textContent = s.mode === "demo" ? SCRIPTED : "";

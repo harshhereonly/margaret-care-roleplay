@@ -49,7 +49,8 @@ By our estimate that is about four 12-turn conversations a day with the cloud vo
 
 ## Where things are
 
-- `src/persona.js`: Margaret's character and the feedback rubric
+- `src/persona.js`: Margaret's character, life story and the feedback rubric
+- `src/days.js`: the different days she can be having, one per conversation. Copy an entry to add another
 - `src/safety.js`: distress phrases and the fixed step-out wording
 - `src/cloudflare.js`, `src/claude.js`, `src/demo.js`: the three ways of playing Margaret
 - `src/fallback.js`: switches to scripted replies when the AI allowance runs out
@@ -57,6 +58,6 @@ By our estimate that is about four 12-turn conversations a day with the cloud vo
 
 ## Before using it with real students
 
-- Have a trainer review `src/persona.js`, `src/safety.js` and a range of conversations. Distress detection can miss things, so a trainer should be nearby. The app does not alert anyone.
+- Have a trainer review `src/persona.js`, `src/days.js`, `src/safety.js` and a range of conversations. Distress detection can miss things, so a trainer should be nearby. The app does not alert anyone.
 - Saved conversations are in your Cloudflare database. Anyone with the trainer code or access to the Cloudflare account can read them. If a student opts out, their conversation is deleted when they get feedback, or within about two days if they leave early. Words that make the role-play stop are never stored.
 - Browser speech recognition may send audio to the browser's maker. The text goes to Cloudflare, or to Anthropic in Claude mode (Claude Opus 5.6 requires 30-day retention). Check this against your school's data rules.

@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { PERSONA, WELLBEING, OPENING, TurnSchema, FeedbackSchema, FEEDBACK_PROMPT } from "./persona.js";
+import { PERSONA, WELLBEING, TurnSchema, FeedbackSchema, FEEDBACK_PROMPT } from "./persona.js";
+import { dayOf, describeDay } from "./days.js";
 
 const MODEL = "claude-opus-5-6";
 
@@ -20,7 +21,7 @@ export function createClaudeEngine(apiKey) {
 
   return {
     name: "claude",
-    newState: () => ({ messages: [] }),
+    newState: (day) => ({ day: day.id, messages: [] }),
 
     async reply(state, text, { resumed }) {
       // History is append-only and only saved after success, so a failed turn can be retried.
@@ -32,7 +33,7 @@ export function createClaudeEngine(apiKey) {
         });
       }
       const res = await ask({
-        system: `${PERSONA}\n\n${WELLBEING}\n\nYou have already opened the conversation by saying: "${OPENING}"`,
+        system: `${PERSONA}\n\n${WELLBEING}\n\n${describeDay(dayOf(state))}\nTrust starts at ${dayOf(state).trust}.`,
         cache_control: { type: "ephemeral" },
         messages,
         output_config: { effort: "low", format: betaZodOutputFormat(TurnSchema) },

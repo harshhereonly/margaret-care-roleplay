@@ -1,10 +1,11 @@
 // Keeps a conversation going when the AI's free allowance runs out part-way.
 import { createDemoEngine } from "./demo.js";
+import { dayOf } from "./days.js";
 
 /** Replays what was said so scripted Margaret knows the student's name, promises and tone. */
-async function catchUp(log) {
+async function catchUp(log, day) {
   const engine = createDemoEngine();
-  const state = engine.newState();
+  const state = engine.newState(day);
   for (const line of log) if (line.speaker === "student") await engine.reply(state, line.text);
   return state;
 }
@@ -21,7 +22,7 @@ export function withFallback(engine, isSpent) {
           return await engine.reply(state, text, options);
         } catch (err) {
           if (!isSpent(err)) throw err;
-          state.scripted = await catchUp(options.log);
+          state.scripted = await catchUp(options.log, dayOf(state));
         }
       }
       // Once switched, stay switched, so she doesn't change character back and forth.

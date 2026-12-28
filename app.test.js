@@ -6,6 +6,8 @@ import { DatabaseSync } from "node:sqlite";
 import { checkDistress } from "./src/safety.js";
 import { createDemoEngine } from "./src/demo.js";
 import worker from "./src/worker.js";
+import { DAYS, pickDay } from "./src/days.js";
+import { after } from "./src/cloudflare.js";
 
 // Just enough of Cloudflare's D1 interface, on Node's built-in SQLite.
 function database() {
@@ -23,7 +25,7 @@ function database() {
 const newEnv = (extra) => ({ MARGARET_MODE: "demo", CLASS_CODE: "class", TRAINER_CODE: "teach", TRAINER_CONTACT: "Trainer X", DB: database(), ...extra });
 const TRAINER = ["list", "read", "remove"];
 
-async function client(env = newEnv(), save = true) {
+async function client(env = newEnv(), save = true, day = "ordinary") {
   const call = async (action, body = {}, code = TRAINER.includes(action) ? "teach" : "class") => {
     const res = await worker.fetch(
       new Request(`https://m.test/api/${action}`, { method: "POST", headers: { "content-type": "application/json", "x-code": code }, body: JSON.stringify(body) }),
@@ -31,7 +33,7 @@ async function client(env = newEnv(), save = true) {
     );
     return res.headers.get("content-type").includes("json") ? { status: res.status, ...(await res.json()) } : { status: res.status, bytes: (await res.arrayBuffer()).byteLength };
   };
-  const { session } = await call("start", { save });
+  const { session } = await call("start", { save, seen: DAYS.map((d) => d.id).filter((id) => id !== day) });
   return Object.assign((action, body, code) => call(action, { session, ...body }, code), { env, session });
 }
 
@@ -194,13 +196,15 @@ test("Cloudflare feedback quotes the student line the AI points to", async () =>
 test("a hung AI request is given up on and asked again", async (t) => {
   const AI = fakeAI(good);
   const answer = AI.run;
-  let hung = false;
-  AI.run = (...args) => (hung ? answer(...args) : ((hung = true), new Promise(() => {})));
+  let hung = 0; // both questions hang, then both hang again
+  AI.run = (...args) => (hung++ < 4 ? new Promise(() => {}) : answer(...args));
   const call = await client(newEnv({ MARGARET_MODE: "", AI }));
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const reply = call("say", { text: "Hello" });
-  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
-  t.mock.timers.tick(7000);
+  for (let tries = 0; tries < 2; tries++) {
+    for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+    t.mock.timers.tick(3000);
+  }
   assert.equal((await reply).type, "margaret");
 });
 
@@ -241,6 +245,7 @@ test("Cloudflare mode: sends the history, obeys the distress flag, makes fixed l
   await call("say", { text: "Hi, I'm Sam" });
   await call("say", { text: "What's wrong?" });
   assert.deepEqual(AI.calls[1].input.messages.map((m) => m.role), ["system", "user", "assistant", "user"]);
+  assert.equal(AI.calls[1].input.messages[1].content, "Hi, I'm Sam", "directions aren't kept in the history");
   assert.equal((await call("say", { text: "This is just like when I lost my nan" })).type, "step_out");
   assert.doesNotMatch(call.env.DB.dump(), /nan/);
   AI.calls.length = 0;
@@ -248,6 +253,59 @@ test("Cloudflare mode: sends the history, obeys the distress flag, makes fixed l
   assert.equal((await call("speak", { text: "Is it teatime already?", who: "margaret" })).bytes, 500);
   assert.equal(AI.calls.length, 1);
   assert.equal(AI.calls[0].input.speaker, "athena");
+});
+
+test("a student meets every sort of day before one comes round again", async () => {
+  const seen = [];
+  for (const _ of DAYS) seen.push(pickDay(seen).id);
+  assert.equal(new Set(seen).size, DAYS.length);
+  for (let i = 0; i < 50; i++) assert.notEqual(pickDay(seen).id, seen.at(-1));
+  for (const odd of [undefined, "x", [null, {}]]) assert.ok(DAYS.includes(pickDay(odd)));
+});
+
+test("the day sets her opening and mood, reaches the AI, and carries into simple mode", async () => {
+  for (const day of DAYS) {
+    const AI = fakeAI(good, spent());
+    const call = await client(newEnv({ MARGARET_MODE: "", AI }), true, day.id);
+    const row = call.env.DB.db.prepare("SELECT state, log FROM conversations").get();
+    assert.equal(JSON.parse(row.log)[0].text, day.opening);
+    assert.equal(JSON.parse(row.state).trust, day.trust);
+    await call("say", { text: "Hello, that's a lovely tree. There's no rush" });
+    const { content } = AI.calls[0].input.messages[0];
+    assert.ok(content.includes(day.today) && content.includes(day.opening), day.id);
+    const next = await call("say", { text: "How are you feeling today? Take your time" });
+    assert.equal(next.scripted, true);
+    assert.equal(next.text, day.tell);
+  }
+});
+
+test("in simple mode her first real worry is the day's main one", async () => {
+  const say = { cold: /perishing/, slip: /slipped/, undress: /undressed/ };
+  for (const day of DAYS) {
+    const e = createDemoEngine();
+    const s = e.newState(day);
+    for (let i = 0; i < 4; i++) await e.reply(s, "There's no rush");
+    assert.match((await e.reply(s, "What worries you about it?  I understand")).reply, say[day.worry], day.id);
+  }
+});
+
+test("harsh words sting at once, and kindness mends the hurt before it earns trust", async () => {
+  let s = after({ trust: 6, hurt: 0 }, "forceful");
+  assert.deepEqual(s, { trust: 3, hurt: 3 });
+  assert.deepEqual(after(s, "neutral"), { trust: 3, hurt: 3 });
+  for (let i = 0; i < 3; i++) s = after(s, "patient");
+  assert.deepEqual(s, { trust: 3, hurt: 0 });
+  assert.deepEqual(after(s, "patient"), { trust: 4, hurt: 0 });
+  assert.equal(after({ trust: 1 }, "forceful").trust, 0);
+
+  const AI = fakeAI({ ...good, approach: "forceful", reply: "No." }, good);
+  const call = await client(newEnv({ MARGARET_MODE: "", AI }));
+  assert.equal((await call("say", { text: "Get up now" })).mood, "upset", "her face matches");
+  assert.equal((await call("say", { text: "Sorry" })).mood, "wary");
+  const [first, second] = AI.calls.map((c) => c.input.messages[0].content);
+  assert.match(first, /forceful: It stings at once.*leave you alone/);
+  assert.doesNotMatch(first, /still hurt/);
+  assert.match(second, /still hurt/);
 });
 
 // Exercises claude.js against a local stand-in for the API. It checks our requests and

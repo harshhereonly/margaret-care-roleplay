@@ -1,5 +1,5 @@
 import { checkDistress, stepOutMessage } from "./safety.js";
-import { OPENING } from "./persona.js";
+import { DAYS, pickDay } from "./days.js";
 import { createDemoEngine } from "./demo.js";
 import { withFallback } from "./fallback.js";
 import { createCloudflareEngine, outOfAllowance, speak } from "./cloudflare.js";
@@ -82,13 +82,14 @@ async function pause(env, id, level) {
 }
 
 const student = {
-  async start(env, { save }) {
+  async start(env, { save, seen }) {
     const engine = await chooseEngine(env);
     const id = crypto.randomUUID();
+    const day = pickDay(seen);
     await env.DB.prepare("INSERT INTO conversations (id, started, save, mode, state, log) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(id, new Date().toISOString(), save === true ? 1 : 0, engine.name, JSON.stringify(engine.newState()), JSON.stringify([{ speaker: "margaret", text: OPENING }]))
+      .bind(id, new Date().toISOString(), save === true ? 1 : 0, engine.name, JSON.stringify(engine.newState(day)), JSON.stringify([{ speaker: "margaret", text: day.opening }]))
       .run();
-    return { session: id, mode: engine.name, text: OPENING, mood: "wary", cloudVoice: await voiceAvailable(env) };
+    return { session: id, mode: engine.name, day: day.id, text: day.opening, mood: day.mood, cloudVoice: await voiceAvailable(env) };
   },
 
   async say(env, { session, text }) {
@@ -155,7 +156,7 @@ const student = {
     if (!voiceLimit(env)) throw new HttpError(503, "The voice isn't available here.");
     if (typeof text !== "string" || !text.trim() || text.length > 600) throw new HttpError(400, "Nothing to say.");
     const trainer = env.TRAINER_CONTACT || "your trainer";
-    const fixed = [OPENING, stepOutMessage("danger", trainer)].some((line) => line.includes(text));
+    const fixed = [...DAYS.map((d) => d.opening), stepOutMessage("danger", trainer)].some((line) => line.includes(text));
     const key = `${who === "trainer" ? "trainer" : "margaret"}:${text}`;
     let data;
     if (fixed) data = (await env.DB.prepare("SELECT data FROM audio WHERE key = ?").bind(key).first())?.data;

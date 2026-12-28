@@ -1,6 +1,7 @@
 // Scripted Margaret, used when no Claude credentials are available.
 // Keyword rules, not understanding: good for trying the flow, not for real training.
 import { normalise } from "./safety.js";
+import { DAYS, dayOf } from "./days.js";
 
 const RESPECT =
   /\b(no rush|no hurry|(there's|there is) no need to (rush|hurry)|(we )?(don't|do not) (have|need) to( (rush|hurry))?|you (don't|do not) (have|need) to|take your time|no pressure|(it's |that's )?(completely |totally |entirely )?up to you|(it's )?your (choice|decision)|when(ever)? you('re| are) ready|(that's|it's) (ok|okay|fine|all right|alright)|not going to (make|force) you|won't (make|force|rush) you)\b/g;
@@ -42,7 +43,7 @@ const PROMISES = [
 export function createDemoEngine() {
   return {
     name: "demo",
-    newState: () => ({ trust: 4, name: null, promises: {}, told: [], hurt: false, hurtMentioned: false, used: {}, shower: "refusing" }),
+    newState: (day = DAYS[0]) => ({ day: day.id, trust: day.trust, name: null, promises: {}, told: [], hurt: false, hurtMentioned: false, used: {}, shower: "refusing" }),
 
     async reply(s, text) {
       const t = normalise(text);
@@ -146,17 +147,22 @@ export function createDemoEngine() {
       if (has(/\b(work|job|kitchen|school)\b/, t)) return done("I ran a school kitchen. Two hundred dinners a day, and nobody told me when to wash.", mood);
       if (has(/\b(programme|telly|tv|watching|quiz)\b/, t)) return done("It's my quiz. I get more of them right than you'd think.", mood);
 
+      const day = dayOf(s);
+      if (!s.told.includes("today") && s.trust >= 4 && has(/\b(how (are|do) you|how's your|did you sleep|are you (ok|okay|all right|alright|in pain|tired)|(what's|is (anything|something)) (wrong|the matter|up))\b/, t)) {
+        s.told.push("today");
+        return done(day.tell, mood);
+      }
       if (has(/\b(why|what|worr(y|ies|ied)|bother|tell me|anything|something|afraid|scared|understand|feel|sounds|sorry|mind)\b/, t) && approach === "patient") {
         const reasons = [
-          ["cold", 5, "It's that bathroom. It's perishing in there, and the water's never right."],
-          ["slip", 6, `I'll tell you something${nm}. I slipped once, getting out. I've been frightened of it ever since.`],
-          ["undress", 7, "I don't like being undressed in front of people. I never have. You'd not like it either."],
-        ];
-        const next = reasons.find(([k, need]) => !s.told.includes(k) && s.trust >= need);
+          ["cold", "It's that bathroom. It's perishing in there, and the water's never right."],
+          ["slip", `I'll tell you something${nm}. I slipped once, getting out. I've been frightened of it ever since.`],
+          ["undress", "I don't like being undressed in front of people. I never have. You'd not like it either."],
+        ].sort(([a], [b]) => (b === day.worry) - (a === day.worry)); // today's main worry first
+        const next = reasons.find(([k], i) => !s.told.includes(k) && s.trust >= 5 + i);
         if (next) {
           s.told.push(next[0]);
           if (s.shower === "refusing") s.shower = "unsure";
-          return done(next[2], mood);
+          return done(next[1], mood);
         }
       }
       if (has(/\b(shower|wash|clean|bathroom)\b/, t)) {
